@@ -120,8 +120,14 @@ in
       "usb_storage"
       "sd_mod"
     ];
-    boot.initrd.systemd.enable = true;
-    boot.initrd.systemd.tpm2.enable = true;
+    # Note: NixOS 26.11 removed scripted initrd (and `boot.initrd.systemd.enable`);
+    # only set `enable` on older nixpkgs channels where the option is still active.
+    boot.initrd.systemd = {
+      tpm2.enable = true;
+    }
+    // lib.optionalAttrs (options.boot.initrd.systemd.enable.visible or true) {
+      enable = true;
+    };
 
     # 5. Quiet Boot & Network Stack Tuning (TCP BBR + fq qdisc)
     boot.kernelParams = [

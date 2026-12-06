@@ -25,7 +25,7 @@
     # Individual hosts choose between unstable (rolling) and stable (release)
     # via `meta.stable = true/false;` in their `modules/hosts/<name>/default.nix`.
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
-    nixpkgs-stable.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs-stable.url = "github:NixOS/nixpkgs/nixos-26.11";
 
     # Flake Parts: Modularizes flake outputs into `parts/*.nix`
     flake-parts.url = "github:hercules-ci/flake-parts";
@@ -37,7 +37,7 @@
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
     home-manager-stable = {
-      url = "github:nix-community/home-manager/release-26.05";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs-stable";
     };
 
@@ -53,7 +53,7 @@
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
     stylix-stable = {
-      url = "github:danth/stylix/release-26.05";
+      url = "github:danth/stylix/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs-stable";
     };
 

@@ -37,6 +37,7 @@
       };
 
       programs = {
+        office.libreoffice.enable = true;
         terminal.nh.enable = true;
         utilities.logseq.enable = true;
       };

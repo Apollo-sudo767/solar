@@ -14,6 +14,8 @@
 
 let
   cfg = config.myFeatures.programs.office.zotero;
+  loCfg = config.myFeatures.programs.office.libreoffice or { enable = false; };
+  installLoPlugin = cfg.gui && cfg.libreofficeIntegration && (loCfg.enable or false);
 
   inherit (pkgs) zotero;
 
@@ -45,6 +47,11 @@ in
       type = lib.types.bool;
       default = true;
       description = "Enable browser Zotero Connector extension for one-click web source & DOI capture.";
+    };
+    libreofficeIntegration = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Automatically install Zotero's bundled LibreOffice plugin (.oxt) when LibreOffice is enabled.";
     };
   };
 
@@ -108,6 +115,46 @@ in
                       fi
                     fi
                   done
+                fi
+              ''
+            );
+
+            home.activation.installZoteroLibreOfficePlugin = lib.mkIf installLoPlugin (
+              config.lib.dag.entryAfter [ "writeBoundary" ] ''
+                if [ -z "''${DRY_RUN:-}" ]; then
+                  ${
+                    if isDarwin then
+                      ''
+                        unopkg=""
+                        if [ -x "/Applications/LibreOffice.app/Contents/MacOS/unopkg" ]; then
+                          unopkg="/Applications/LibreOffice.app/Contents/MacOS/unopkg"
+                        elif [ -x "/Applications/Nix Apps/LibreOffice.app/Contents/MacOS/unopkg" ]; then
+                          unopkg="/Applications/Nix Apps/LibreOffice.app/Contents/MacOS/unopkg"
+                        fi
+                        oxt="/Applications/Zotero.app/Contents/Resources/integration/libreoffice/Zotero_LibreOffice_Integration.oxt"
+                        lo_running() { /usr/bin/pgrep -x soffice >/dev/null 2>&1; }
+                      ''
+                    else
+                      ''
+                        unopkg="${
+                          if (loCfg.variant or "fresh") == "fresh" then pkgs.libreoffice-fresh else pkgs.libreoffice-still
+                        }/bin/unopkg"
+                        oxt="$(find -L "${zotero}" -name 'Zotero_LibreOffice_Integration.oxt' -print -quit 2>/dev/null || true)"
+                        lo_running() { ${pkgs.procps}/bin/pgrep -x soffice.bin >/dev/null 2>&1; }
+                      ''
+                  }
+                  if [ -x "$unopkg" ] && [ -f "$oxt" ]; then
+                    if lo_running; then
+                      echo "LibreOffice is running; skipping Zotero LibreOffice plugin install until LibreOffice is closed." >&2
+                    else
+                      oxt_version="$(${pkgs.unzip}/bin/unzip -p "$oxt" description.xml 2>/dev/null | sed -n 's/.*<version value="\([^"]*\)".*/\1/p' | head -n1)"
+                      installed_info="$("$unopkg" list 2>/dev/null || true)"
+                      if [ -z "$oxt_version" ] || ! printf '%s\n' "$installed_info" | grep -A3 -F "Identifier: org.Zotero.integration.openoffice" | grep -q "Version: $oxt_version"; then
+                        echo "Installing Zotero LibreOffice Integration ($oxt_version)..." >&2
+                        "$unopkg" add --force "$oxt" || echo "Warning: Failed to install Zotero LibreOffice plugin via unopkg." >&2
+                      fi
+                    fi
+                  fi
                 fi
               ''
             );
